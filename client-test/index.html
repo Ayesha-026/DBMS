@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Quiz Multiplayer Test</title>
+</head>
+
+<body>
+
+  <h1>Socket.IO Quiz Test</h1>
+
+  <input type="text" id="username" placeholder="Enter username">
+  <br><br>
+  <input type="text" id="room" placeholder="Enter room id">
+  <br><br>
+  <button onclick="joinRoom()">Join Room</button>
+  <button onclick="startQuiz()">Start Quiz</button>
+
+  <h2>Players</h2>
+  <ul id="players"></ul>
+  <h2 id="question">Question will appear here</h2>
+  <div id="options"></div>
+  
+  <h2 id="timer">Timer: --</h2>
+
+  <h2>Live Scores</h2>
+  <ul id="scores"></ul>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+
+  const socket = io("http://localhost:5000");
+
+  socket.on("connect", () => {
+    console.log("Connected:", socket.id);
+  });
+
+  function joinRoom() {
+
+    const username =
+      document.getElementById("username").value;
+
+    const roomId =
+      document.getElementById("room").value;
+
+    console.log("Joining room:", roomId);
+
+    socket.emit("joinRoom", {
+      roomId,
+      username
+    });
+
+  }
+
+function startQuiz() {
+
+  const roomId =
+    document.getElementById("room").value;
+
+  const quizId = prompt("Enter Quiz ID");
+
+  socket.emit("startQuiz", {
+    roomId,
+    quizId
+  });
+
+}
+
+  socket.on("roomPlayers", (players) => {
+
+    console.log("Players updated", players);
+
+    const playersList =
+      document.getElementById("players");
+
+    playersList.innerHTML = "";
+
+    players.forEach(player => {
+
+      const li = document.createElement("li");
+
+      li.textContent = player.username;
+
+      playersList.appendChild(li);
+
+    });
+
+  });
+
+  socket.on("quizStarted", () => {
+
+    console.log("Quiz started event received");
+
+    alert("Quiz Started!!");
+
+  });
+  socket.on("newQuestion", (data) => {
+
+  console.log("Question received:", data);
+
+  // Show question
+  document.getElementById("question")
+    .innerText = data.question.question;
+
+  // Show options
+  const optionsDiv =
+    document.getElementById("options");
+
+  optionsDiv.innerHTML = "";
+
+  data.question.options.forEach(option => {
+
+    const button =
+      document.createElement("button");
+
+    button.innerText = option;
+
+  button.onclick = () => {
+  document
+  .querySelectorAll("#options button")
+  .forEach(btn => {
+    btn.disabled = true;
+  });
+
+  const username =
+    document.getElementById("username").value;
+
+  const roomId =
+    document.getElementById("room").value;
+
+  socket.emit("submitAnswer", {
+    roomId,
+    username,
+    answer: option,
+    correctAnswer:
+      data.question.correctAnswer
+  });
+
+};
+    optionsDiv.appendChild(button);
+
+    optionsDiv.appendChild(
+      document.createElement("br")
+    );
+
+  });
+
+});
+//timer updates
+socket.on("timerUpdate", (time) => {
+
+  document.getElementById("timer")
+    .innerText = `Timer: ${time}`;
+
+});
+//timeup update
+socket.on("timeUp", () => {
+
+  document.getElementById("question")
+  .innerText = "⏰ Time Up!";
+
+});
+//score updates
+socket.on("scoreUpdate", (scores) => {
+
+  const scoresList =
+    document.getElementById("scores");
+
+  scoresList.innerHTML = "";
+
+  for (const user in scores) {
+
+    const li =
+      document.createElement("li");
+
+    li.innerText =
+      `${user}: ${scores[user]}`;
+
+    scoresList.appendChild(li);
+
+  }
+
+});
+//quiz end
+socket.on("quizEnded", () => {
+
+  document.getElementById("question")
+    .innerText = "🎉 Quiz Finished!";
+
+});
+</script>
+</body>
+
+</html>
